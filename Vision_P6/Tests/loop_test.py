@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 from types import SimpleNamespace as NS
 
-folder=Path(__file__).resolve().parents[1]/'OpenMV'
+folder=Path(__file__).resolve().parents[1]/'00__ACTIVE__OpenMV'
 source=(folder/'main.py').read_text('utf8')
 class End(Exception):
     pass
@@ -16,8 +16,8 @@ def snapshot():
     return img
 def find(threshold,**kw):
     assert kw['roi'][2]>0 and kw['roi'][3]>0
-    assert threshold==([(38,255)] if ref else [(0,105)])
-    return [] if period>=15 else [NS(x=lambda:153,y=lambda:113,w=lambda:14,h=lambda:14,pixels=lambda:145)]
+    assert threshold==([(20,255)] if ref else [(0,180)])
+    return [] if period>=15 else [NS(x=lambda:155,y=lambda:113,w=lambda:14,h=lambda:14,pixels=lambda:145)]
 img=NS(draw_line=ignore,draw_cross=ignore,draw_rectangle=ignore,draw_circle=ignore,
        draw_string=ignore,find_blobs=find,difference=ignore,replace=ignore)
 sys.modules['sensor']=NS(reset=ignore,set_pixformat=ignore,set_framesize=ignore,skip_frames=ignore,
@@ -40,7 +40,7 @@ for case in ('preview','light','diff','usb'):
     if case in ('light','diff'):
         assert len(sent)==18-int(ref)
         assert not sent[0][3] and sent[1][3] and not sent[-1][3]
-        assert sent[1][4:10]==bytes([160,0,120,0,0,0])
+        assert sent[1][4:10]==bytes([162,0,120,0,0,0])
     else:
         assert not sent
     print('PASS:',case)

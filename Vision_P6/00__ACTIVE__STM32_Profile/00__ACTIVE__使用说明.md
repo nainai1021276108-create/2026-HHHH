@@ -2,9 +2,9 @@
 
 ## 第一次运行
 
-1. 用 Keil 打开 [P6_Profile.uvprojx](P6_Profile.uvprojx)，确认目标栏显示 P6_Profile，重新编译并下载到 F103。HEX 在编译后由 Keil 生成。原工程 STM32_OneKey 保留，便于对比。切换版本、复位或断电后都要重新确认水平零位。
-2. 使用 [07_fusion.py](../OpenMV/07_fusion.py)，也可回退至 [06_center.py](../OpenMV/06_center.py)，默认 SEND_UART = True。OpenMV H7 Plus 用 Micro USB 接电脑，P4 → PA10，GND → GND。P6 保持 PF5 → S、PF3 → D、PF1 → E。车轮驱动保持待机，无需 F407 或 ESP32-CAM。
-3. 支撑好机构，开机前让水管水平，松开 PA5。默认 AUTO OFF。先检查空槽显示 LOST，放球到目标位置时 E 接近 0，往右 E 增大、往左减小。若摄像头或槽位置变动，先复核当前相机脚本 中 A、B 和 TARGET。
+1. 用 Keil 打开 [00__ACTIVE__P6_Profile.uvprojx](00__ACTIVE__P6_Profile.uvprojx)，确认目标栏显示 P6_Profile，重新编译并下载到 F103。HEX 在编译后由 Keil 生成。原工程 STM32_OneKey 保留，便于对比。切换版本、复位或断电后都要重新确认水平零位。
+2. 使用 [00__ACTIVE__07_fusion.py](../00__ACTIVE__OpenMV/00__ACTIVE__07_fusion.py)，也可回退至 [06_center.py](../00__ACTIVE__OpenMV/06_center.py)，默认 SEND_UART = True。OpenMV H7 Plus 用 Micro USB 接电脑，P4 → PA10，GND → GND。P6 保持 PF5 → S、PF3 → D、PF1 → E。车轮驱动保持待机，无需 F407 或 ESP32-CAM。
+3. 支撑好机构，开机前让水管水平，松开 PA5。默认 AUTO OFF。先检查空槽显示 LOST，放球到目标位置时 E 接近 0，往右 E 增大、往左减小。若摄像头或槽位置变动，先复核当前相机脚本中 A、B 和 TARGET。
 4. 先在中心偏右约 25 至 35 像素的位置试，即 E 约 +90 到 +130。手离开机构后轻按一次 PA5 并松开。右端应该抬高，球向左滚，V 为负，E 接近 0。换左侧重复，方向相反。先看方向和是否冲过中心，再逐步试到两端。
 5. 再按一次 PA5 显示 AUTO OFF，停止发新脉冲，已通电的电机继续保持。PC1 禁用并锁定至复位，显示 STOP RESET，保持力会消失。需要伸手调整机构前先关自动并支撑好水管。
 6. 丢球会自动等待，重新看到球可能立即恢复运动。持续识别到卡住的球会继续加力到限位，试验时留人观察。有异常先停机，确认机械和视觉后再继续。
@@ -36,12 +36,12 @@
 
 | 观察到的情况 | 第一步 |
 |---|---|
-| 刚滚就掉头，WAIT 数字也增加 | 先看 07_fusion.py 的 LOW、SHAPE、TWO、CIRCLE 和画面位置，检查反光、槽是否移出检测带及串口。先稳定视觉。 |
+| 刚滚就掉头，WAIT 数字也增加 | 先看 00__ACTIVE__07_fusion.py 的 LOW、SHAPE、TWO、CIRCLE 和画面位置，检查反光、槽是否移出检测带及串口。先稳定视觉。 |
 | 刚滚就回退，WAIT 不变，远处出现 AUTO BRAKE | 看 V 有无突跳。确认是真实运动且制动确实过早，再把 BRAKE_ACCEL 从 600 试到 700，越大越晚制动。 |
 | 远侧慢滚，WAIT 不变，显示 AUTO RAMP 且回退太快 | UNWIND_MS 从 40 试到 50。数值越大，普通回退越慢。 |
 | 冲过中心又反复来回 | 先把 REF_MAX 从 320 降至 260。若制动仍明显偏晚，另一次单独把 BRAKE_ACCEL 从 600 降至 500。 |
 | 球长时间不动，AUTO TRIM 下 CMD 已明显增加 | 核对水管端部是否真抬高、有没有传动空程或卡球。先别扩大 3200 的限位。 |
-| 球已回中但慢慢向一侧滚走 | 先核对开机水平零位、镜头固定和实际目标点。相机目标点在正在运行的脚本 的 TARGET，默认 (162,120)。 |
+| 球已回中但慢慢向一侧滚走 | 先核对开机水平零位、镜头固定和实际目标点。相机目标点在正在运行的脚本的 TARGET，默认 (162,120)。 |
 
 ## 电脑验证
 

@@ -4,7 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 import sys
 
-path = Path(__file__).resolve().parents[1]/"OpenMV"/"07_fusion.py"
+path = Path(__file__).resolve().parents[1]/"00__ACTIVE__OpenMV"/"00__ACTIVE__07_fusion.py"
 cam = runpy.run_path(str(path))
 Tracker = cam["Tracker"]
 

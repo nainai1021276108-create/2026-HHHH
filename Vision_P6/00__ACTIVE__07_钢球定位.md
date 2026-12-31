@@ -1,14 +1,14 @@
 # 07 钢球定位与实测
 
-适用于原色钢球、近水平白槽、OpenMV H7 Plus 与 F103ZET6。新脚本是 [07_fusion.py](OpenMV/07_fusion.py)，旧版 [06_center.py](OpenMV/06_center.py) 可直接切回，串口格式一致。F103 继续使用 [P6_Profile](STM32_Profile/P6_Profile.uvprojx)。
+适用于原色钢球、近水平白槽、OpenMV H7 Plus 与 F103ZET6。新脚本是 [00__ACTIVE__07_fusion.py](00__ACTIVE__OpenMV/00__ACTIVE__07_fusion.py)，旧版 [06_center.py](00__ACTIVE__OpenMV/06_center.py) 可直接切回，串口格式一致。F103 继续使用 [P6_Profile](00__ACTIVE__STM32_Profile/00__ACTIVE__P6_Profile.uvprojx)。
 
 ## 先只用 USB
 
-1. 先关自动，拔下相机 P4 信号线。用 Micro USB 接电脑，在 OpenMV IDE 里打开 07_fusion.py，连接相机后点绿色运行按钮。右边看球心十字和 E，底部看串行终端。默认 TX 表示脚本会往 P4 发数据。只看画面也可将 SEND_UART 改成 False。
+1. 先关自动，拔下相机 P4 信号线。用 Micro USB 接电脑，在 OpenMV IDE 里打开 00__ACTIVE__07_fusion.py，连接相机后点绿色运行按钮。右边看球心十字和 E，底部看串行终端。默认 TX 表示脚本会往 P4 发数据。只看画面也可将 SEND_UART 改成 False。
 2. 镜头和水管固定后先看空槽。正常应没有十字，终端 GOOD=0/25。若空槽反复出现有效位置，先别启动自动。镜头或槽的位置变动后复核顶部 A、B、TARGET，坐标基于 320 × 240 的原图。
 3. 球依次放在左端、偏左、中间、偏右、右端。每个位置静止约 5 秒，移球后忽略跨位置的一组。期望 E 约为 −490、−260、0、+260、+500，具体取决于摆放。看十字是否落在球心、静止 E 是否乱跳。
 4. 在正常、较暗、侧光下分别做一轮。建议静止时连续 3 组 GOOD 至少 24/25，空槽连续 3 组 0/25。还要做慢滚、快速滚动和取球试验。GAP 是本组最大采样间隔，若频繁接近 110 ms，先排查帧率。以上为建议验收线。
-5. 确认主控 AUTO OFF，断电后按 [接线图](wiring.png) 接 P4 → PA10 和共地，SEND_UART 保持 True。图底的正反点动按键说明属于早期工程。P6_Profile 用 PA5 单次切换，PC1 禁用并锁定。重新上电前把槽调平。先核对 OLED 的 E 和相机方向一致，再从较小偏差开始试。详见 [主控说明](STM32_Profile/使用说明.md)。
+5. 确认主控 AUTO OFF，断电后按 [接线图](00__ACTIVE__wiring.png) 接 P4 → PA10 和共地，SEND_UART 保持 True。图底的正反点动按键说明属于早期工程。P6_Profile 用 PA5 单次切换，PC1 禁用并锁定。重新上电前把槽调平。先核对 OLED 的 E 和相机方向一致，再从较小偏差开始试。详见 [主控说明](00__ACTIVE__STM32_Profile/00__ACTIVE__使用说明.md)。
 
 ## 怎么判断问题
 

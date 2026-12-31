@@ -1,4 +1,4 @@
-/* 在电脑上把 07_fusion.py 的二进制帧交给实际 F103 解码和控制逻辑。 */
+/* 在电脑上把 00__ACTIVE__07_fusion.py 的二进制帧交给实际 F103 解码和控制逻辑。 */
 #include <assert.h>
 #include <stdio.h>
 #include "vision.h"
