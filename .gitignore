@@ -1,0 +1,15 @@
+# Keil 与本地构建产物
+Build/
+Listings/
+Objects/
+DebugConfig/
+*.uvguix.*
+*.exe
+*.log
+*.zip
+__pycache__/
+*.pyc
+.venv/
+.vscode/
+.DS_Store
+Thumbs.db

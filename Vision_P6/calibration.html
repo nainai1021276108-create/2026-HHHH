@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>钢球三点标定 · Vision P6</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1250px;padding:28px 24px 80px;background:#f2f6f7;color:#183449;font:16px/1.7 'Microsoft YaHei',sans-serif}header,.row,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}h1,h2,h3,p{margin:0 0 10px}h1{font-size:30px}h2{font-size:21px}h3{font-size:17px;color:#07695e;margin-top:22px}small,.small{font-size:14px;color:#496173}main{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:18px;align-items:start;margin:18px 0}section,aside,article{background:white;border:1px solid #d6e2e6;padding:20px;border-radius:14px}button,.upload,input{border:1px solid #b7cccf;background:white;border-radius:7px;padding:8px 12px;color:#183449;font:inherit;cursor:pointer}button:hover,.upload:hover{border-color:#008274}button[aria-pressed=true],.upload,#save{background:#01695d;border-color:#01695d;color:white}button:disabled{opacity:.45;cursor:default}#stage{width:100%;position:relative;overflow:hidden;aspect-ratio:4/3;background:#163247;margin:12px 0;border-radius:7px;cursor:crosshair;user-select:none;touch-action:none}#photo,#layer{position:absolute;pointer-events:none}#layer{inset:0;width:100%;height:100%}#prompt,.notice{background:#fff1dc;color:#81420f;padding:10px 14px;border-radius:6px;margin:10px 0;font-size:15px}#cursor,code,pre{font:15px/1.65 Consolas,monospace}#cursor{color:#006259}pre{padding:12px;background:#102d40;color:#eafafa;border-radius:8px;overflow:auto}a{color:#00695c;font-weight:bold}#points button{display:flex;justify-content:space-between;width:100%;margin-bottom:7px;align-items:center}input[type=number]{width:72px;padding:5px 6px}aside p{font-size:14px}ol,ul{padding-left:22px}li{margin:6px 0}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:10px;border-bottom:1px solid #dbe7e7;vertical-align:top}th{background:#edf5f5}td:first-child{min-width:155px}article{margin-bottom:15px}nav{margin:12px 0;gap:22px}#source{font-size:13px;overflow-wrap:anywhere}#inputs{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:14px}#inputs label{display:flex;justify-content:space-between;align-items:center}#msg{color:#8a3513}@media(max-width:920px){main{grid-template-columns:1fr}body{padding:12px}section,article,aside{padding:14px}td:first-child{min-width:94px}td{overflow-wrap:anywhere}table{font-size:14px}}
+</style>
+<header><div><div class="small">VISION P6　/　ZLMV H7 PLUS　·　320 × 240</div><h1>把水管上的位置换成球心坐标</h1></div><a href="#guide">先读实测步骤 ↓</a></header>
+<p>水管支到水平，相机保持不动。让同一颗球依次停在左端、目标点和右端。每次换一张图，点一次球心。只在本机读取，不上传，不连接电机。</p>
+<main>
+<section>
+<div class="row"><label class="upload">选择截图<input type="file" id="file" accept="image/*" hidden></label><button id="crop">手动框选画面</button><button id="full">整张就是画面</button><button id="reset">重置</button></div>
+<div id="source"></div>
+<div id="prompt" role="status"></div>
+<div id="stage"><img id="photo" alt="本机摄像头截图" draggable="false"><svg id="layer" viewBox="0 0 320 240" preserveAspectRatio="none"></svg></div>
+<div class="row"><b id="cursor">移动鼠标查看相机坐标</b><label><input type="checkbox" id="hide">隐藏标记</label></div>
+<p class="small">可直接按 Ctrl+V 粘贴截图。完整 IDE 截图若窗口布局有变化，点“手动框选画面”，依次点击图像左上角和右下角。只选取相机图像，排除工具栏、直方图和两侧黑边。换图保留已点坐标，刷新页面会清空。</p>
+</section>
+<aside><h2>选位置，再点图</h2>
+<div id="points"></div>
+<button id="diam">量球径 · 点同一直径两端</button>
+<p id="sizes">未量球径。建议在三处各量一次。</p>
+<div class="row"><button id="undo">撤销一次球径</button></div>
+<h3>识别设置</h3>
+<div id="inputs"><label>半宽<input type="number" min="1" max="120" id="half" value="10"></label><label>灰度上限<input type="number" min="0" max="255" id="dark" value="105"></label><label>最小直径<input type="number" min="1" max="254" id="lo" value="7"></label><label>最大直径<input type="number" min="2" max="255" id="hi" value="34"></label></div>
+<p id="msg"></p><pre id="code"></pre>
+<button id="save">下载独立调试脚本</button>
+<p class="small">导出文件为 vision_check.py，基于本次工程的 main.py，默认关闭 UART，不覆盖工程和 IDE 中未保存的修改。确认参数后再把上面六行对应的值填回主程序。</p>
+</aside></main>
+<div id="guide"><article><h2>先分清三件事</h2>
+<p><b>① 水平零点</b>是水管相对地面的姿态。支撑好水管，量两端同一基准点到水平桌面的高度，或把水平尺顺着水管放。电机断电后如果管子会下垂，就用垫块固定。相机画面里水管可以斜着，不用为了让它横着显示而调歪机构。</p>
+<p><b>② 目标球位 TARGET</b>是你希望球最后停在水管哪一格。用尺找到该刻度，球心对准它。球自己滚停可能是因为摩擦、接缝或端挡，不能据此判断目标位置。目标是中点时，用尺平分实际有效行程，不能直接取画面中心。</p>
+<p><b>③ 主控的 CMD = 0</b>是复位后尚未发步进脉冲。主控不会测水平。电机使能时还可能吸合，正式调节前确认 CMD 为 0 时管子确实水平。只测画面时不用连接主控。</p></article>
+<article><h2>第一轮 · 只量位置，先不改电机参数</h2>
+<ol>
+<li>固定相机、焦距和光源。先不启用电机。打开 00_preview.py，等画面稳定。截图的白管由左上走向右下，左端明显比中间暗，避免手或支架遮光。两端若看不见完整球轮廓，把相机升高一点，再从头测。</li>
+<li>把球放在左侧可用位置。靠近限位也应看得清整颗球。用小挡片从侧面轻挡，别挡住球或改变高度。按 Win + Shift + S 截图，回到本页按 Ctrl + V，选 A，再点球的轮廓中心。避开反光亮点和投影。用一张截图一次只标一个球位。</li>
+<li>同样把球移到指定刻度，再到右侧可用位置。分别换图、选择 TARGET 和 B、再点球心。管子、相机都不动，只移动球。手动量球径时，每张图点一次“量球径”，沿球最宽处依次点左边缘、右边缘。</li>
+<li>下载 vision_check.py，通过 IDE 打开、运行。它使用本页的数值，默认不发串口。看 X、Y、E 和 D。用目标点处多帧稳定的 X、Y 中间值修正 TARGET。支架一旦移动，或改了分辨率、镜像、裁切，需要重测。</li>
+<li>程序只认 A 到 B 之间的球心。若只有贴端点处偶尔丢球，先用可靠的已知球心复核位置。可沿轴向两外侧各放宽 2～3 像素，例如左端 x 减 2、右端 x 加 2，y 顺着斜率微调。保持在图像内，勿把黑色端挡当球。放宽后 E 的尺度也会略变。</li>
+</ol>
+<p class="notice">20:41:49 的截图中白管可见，但单张图不能确认三处球心。网页预置的 A、B、TARGET 只表示大致轴线。原图在 IDE 中放大了约 2 倍，参数仍用 x = 0～319、y = 0～239。整屏截图沿用原窗口位置时本页可自动取景，若画面错位请手动框选。</p></article>
+<article><h2>第二轮 · 分开调形状、亮度、速度</h2>
+<p>先在静止条件下调通，再让钢球缓慢移动。每次只改一个量，停止脚本后重新运行。下面数字是起调建议，不是已测结果。</p>
+<table><thead><tr><th>相机参数</th><th>怎么实测和判断</th></tr></thead><tbody>
+<tr><td>HALF_WIDTH<br>建议先试 10</td><td>这是球心到中线允许的垂直距离，不是管宽或球半径。在左、中、右和两个中间位置把鼠标移到球心，看网页下方“离轴”多少像素。再在实际允许的轻微倾角下复核。最大值加 2～4 像素留余量，例如最大 6 可试 9 或 10。太小会漏球，太大易把旁边螺丝算进去。若整条管都偏到一侧，先重标轴线。</td></tr>
+<tr><td>MIN_D、MAX_D<br>原值 7、34</td><td>初测用球外观直径。假如三个位置是 12、14、16 像素，可先试 8～21。程序实际同时检查深色块的宽和高，D 只显示它们的平均数。金属反光会让暗块小于球。确认圈对准真球后按各处 D 再修范围，别只凭一个 D 把范围卡死。</td></tr>
+<tr><td>DARK_MAX<br>原值 105</td><td>保持 EMPTY_REF=False。运行灰度识别脚本，先看空槽能否一直 LOST。放球后看圆圈是否落在球上。若漏球且几何位置正确，每次加 5。若把阴影认成球，每次减 5。可在 IDE 工具的阈值编辑器中选灰度，固定下限 0，调上限至球的主体连成一块、槽边分离。若加大后球黏住黑边，反而应减小。彩色预览下方的全图 RGB 均值不可直接填这里。</td></tr>
+<tr><td>EMPTY_REF<br>DIFF_MIN</td><td>默认 False，DIFF_MIN=38 暂时无效。只有正常模式难分辨静态背景时，再把 EMPTY_REF 改成 True，空槽启动，等终端出现 EMPTY REF OK 后放球。此时看相对背景的变化，DARK_MAX 不参与。空槽噪点多就把 DIFF_MIN 加 5，漏球就减 5。水管倾斜、背景变化会产生假影，动态测试前必须复核。</td></tr>
+<tr><td>MAX_JUMP<br>原值 42</td><td>两帧之间球心允许移动的像素距离。慢速正常、快速频繁 WAIT 时，用连续帧估算。例：相距 100 像素的两标记用 0.25 秒滚过，识别程序实际 20 帧/秒，平均约 20 像素/帧。以最快一段为准，另留约 30%～50% 余量。别拿每 250 ms 打印一次的相邻两行当成相邻两帧。看到圆圈跳到背景时先排除假球。</td></tr>
+<tr><td>OVERLAY<br>PRINT_MS<br>SEND_UART</td><td>这三项不需要测量。调试时保留画线 True、终端输出间隔 250 ms。主程序 SEND_UART=True 才会从 P4 发给小车。网页导出的调试脚本关闭发送。接收端显示 NO LINK 属正常现象。</td></tr>
+</tbody></table>
+<h3>怎么判断这一轮通过</h3>
+<p>空槽保持 LOST，放球出现短暂 WAIT 后稳定出圈。目标点 E 接近 0，往 A 走越负、往 B 走越正。移走球后应回 LOST。沿槽缓慢往返三次，再试接近实际速度。观察中间和阴影端均不跳到别的物体。</p>
+<p>E 是沿槽偏差占 AB 长度的千分数。目标在中点时，两端约为 −500 和 +500。按本图约 286 像素的轴长，每移动 1 像素约变化 3.5。若用尺测得 AB 两球心相距 240 mm，E=50 大约表示向 B 偏 12 mm。240 mm 仅作示例，透视较大时还要用多个刻度实测。</p></article>
+<article><h2>第三轮 · 画面可靠后才做主控实测</h2>
+<p>只调视觉时一直保持 <code>AUTO_SIGN = 0</code>。确认并保存 IDE 中带星号的改动后，再把网页给的数字填回外层 <code>Vision_P6/OpenMV/main.py</code>，运行该文件。主控的修改在 <code>Vision_P6/STM32/App</code>，须重新编译下载。不要改到原先的大角度点动工程。</p>
+<table><thead><tr><th>参数</th><th>实际怎么试</th></tr></thead><tbody>
+<tr><td>JOG_PULSES_PER_TAP<br>JOG_LIMIT_PULSES</td><td>视觉工程每按一次 4 脉冲，软件限位 ±32。支撑机构，确保有活动余量。先无球、水平起步，首按只使能。看杆端高度和 CMD，正向点一次，再反向回 0。量每次端部升降和回位是否重复。逐步试两侧的可用范围，未确认前不要直接走到边界。限位应小于两侧较小的可用行程并留余量，必要时先缩小点动量。</td></tr>
+<tr><td>AUTO_SIGN</td><td>在手动模式看 PA5 正向点动后哪端变低。B 端低、球从静止向 B 滚，对应 +1。A 端低、球向 A 滚，对应 −1。若球没动、回差明显或方向不稳，继续保留 0。禁止凭电机顺逆时针猜。重新对调 A、B 后要复核符号。</td></tr>
+<tr><td>AUTO_MAX<br>当前 16</td><td>以人工水平为零点的自动单侧上限，实际还受 JOG_LIMIT_PULSES 限制。例：只验证过 ±8 脉冲的运动，就不应直接开到 ±16。先取比已验证双向行程小的数。限位只数指令，没有机械位置反馈。</td></tr>
+<tr><td>DEADBAND<br>当前 10</td><td>把球固定在目标刻度，连续读 5 秒 E。先消除固定偏差，再用剩余抖动估算。若 E 在 −6 到 +7，可先取 9～10。若 E 一直在 +30 附近，先改 TARGET。这个参数只影响比例项，速度项仍可起作用。</td></tr>
+<tr><td>KP、KD<br>当前 16、3</td><td>属于控制增益，不能从一张截图求出。正方向和行程确认后，先小范围观察。KP 越大，同样偏差要求的倾斜越大。KD 根据运动趋势提前制动。恢复慢先检查回差和目标脉冲，再小幅提高 KP。反复过冲先减 KP，必要时再小幅加 KD。静止抖动先查球位噪声。每次只改一项。当前代码用整数除法，静止时 KP=16、E=50 得 0 步，E=100 得 1 步。即使超过死区也未必动。</td></tr>
+<tr><td>LINK_TIMEOUT<br>当前 150 ms</td><td>新帧到达时间上限。用实际识别程序的帧率、主控是否间歇 NO LINK 和链路测试判断。标定先不改。检查断线时主控清除球位、自动模式不再追加脉冲。勿用加大超时来掩盖慢帧或串口接触不良。</td></tr>
+</tbody></table>
+<p class="notice">自动模式仅供后续整定。确认行程和方向再编译。球位连续有效 5 帧后先松键，再按住 PA5 约 0.2 秒，松手或丢球停止追加脉冲，但杆可能仍倾斜。PC1 会禁用并锁定，失去保持力。支撑好水管，确保不会跌落或夹手。</p></article>
+</div>
+<script>
+const $=id=>document.getElementById(id), pic=$('photo'), stage=$('stage'),layer=$('layer');
+const original="# ZLMV H7 PLUS • 白色槽中的钢球 • 单文件，可直接用 OpenMV IDE 运行\n# 初次调试先打开 00_preview.py，调整到整条槽都在画面里。下面是起调值，需按实拍修改。\nA = (30, 120)                 # 钢球在负端标记处时的球心像素 (x, y)\nB = (290, 120)                # 钢球在正端标记处时的球心像素，竖槽也可用\nTARGET = (160, 120)           # 要保持的球心位置，放球实测，不要求是图像中心\nHALF_WIDTH = 18               # 允许球心偏离槽轴线的最大距离，单位像素\nMIN_D, MAX_D = 7, 34          # 球像直径范围，单位像素\nDARK_MAX = 105                # 灰度 0 为黑，255 为白。漏检深色球可稍增，误检阴影则减小\nEMPTY_REF = False             # True 用空槽背景差分。必须空槽启动，看到画面后再放球\nDIFF_MIN = 38                 # 差分模式中前后亮度至少相差多少才作为候选\nMAX_JUMP = 42                 # 相邻两帧球心最大合理位移，跳变时先重新确认\nSEND_UART = True              # 只有 USB 时也可以开着，P4 不接线即可\nOVERLAY = True                # 画辅助线和结果，识别在绘图前完成\nPRINT_MS = 250                # IDE 终端输出间隔，设 0 关闭\n\n# 以下几何与打包函数不依赖硬件，也可由电脑测试。\nDX, DY = B[0] - A[0], B[1] - A[1]\nL2 = DX*DX + DY*DY            # 轴线长度平方，避免斜槽只读 x 坐标\nif L2 < 400 or not (1 <= MIN_D < MAX_D <= 255 and HALF_WIDTH > 0):\n    raise ValueError(\"Check A, B, MIN_D, MAX_D and HALF_WIDTH\")\nfor x0, y0 in (A, B, TARGET):\n    if not (0 <= x0 < 320 and 0 <= y0 < 240):\n        raise ValueError(\"Calibration outside QVGA\")\nL = L2 ** 0.5\nCENTER = (TARGET[0]-A[0])*DX + (TARGET[1]-A[1])*DY\nif not (0 <= CENTER <= L2) or abs((TARGET[0]-A[0])*DY-(TARGET[1]-A[1])*DX) > HALF_WIDTH*L:\n    raise ValueError(\"TARGET must be on the track\")\nmargin = HALF_WIDTH + MAX_D//2 + 2\nleft, top = max(0, min(A[0], B[0])-margin), max(0, min(A[1], B[1])-margin)\nROI = (left, top, min(320, max(A[0], B[0])+margin+1)-left,\n       min(240, max(A[1], B[1])+margin+1)-top)   # 限制搜索区域，避免在整幅图找球\n\ndef detect(blobs, previous):\n    best, score, second = None, -9999, -9999\n    for b in blobs:\n        w, h = b.w(), b.h()\n        if min(w, h) < MIN_D or max(w, h) > MAX_D or min(w, h)*10 < max(w, h)*6:\n            continue                              # 去除刻度、长边和过大的阴影\n        fill = b.pixels()*100//(w*h)\n        if fill < 24 or fill > 95:\n            continue                              # 排除稀疏杂点和实心方块\n        x, y = b.x()+w//2, b.y()+h//2             # 反光会偏移灰度质心，使用外框中心\n        u, v = x-A[0], y-A[1]\n        along, across = u*DX+v*DY, abs(u*DY-v*DX)/L\n        if not 0 <= along <= L2 or across > HALF_WIDTH:\n            continue                              # 球心还须落在标定线段两侧的窄带内\n        d = (w+h)//2\n        rank = 100 - abs(w-h)*60//d - abs(fill-68)//2 - int(35*across/HALF_WIDTH)\n        if previous:\n            distance = abs(x-previous[0])+abs(y-previous[1])\n            rank -= min(distance, 90)             # 优先连续位置\n        if rank > score:\n            second, score = score, rank\n            best = (x, y, int(round((along-CENTER)*1000.0/L2)), d)\n        elif rank > second:\n            second = rank\n    return best if score-second >= 8 else None    # 两个同等可信的候选时不猜测\n\ndef track(blobs, prev):\n    candidate = detect(blobs, prev)\n    if candidate is None:\n        return None, None                         # 丢失立即撤销有效标志，不复用旧坐标\n    if prev is None or (candidate[0]-prev[0])**2+(candidate[1]-prev[1])**2 > MAX_JUMP**2:\n        return candidate, None                    # 首次捕获和大跳变都要等下一帧确认\n    return candidate, candidate\n\ndef packet(seq, ball):\n    x, y, err, diameter = ball if ball else (0, 0, 0, 0)\n    buf = bytearray(12)                           # 小端序，定长串口帧\n    buf[0], buf[1], buf[2], buf[3] = 0xA5, 0x5A, seq & 255, 1 if ball else 0\n    for offset, number in ((4,x), (6,y), (8,err)):\n        buf[offset], buf[offset+1] = number & 255, (number >> 8) & 255\n    buf[10] = diameter\n    check = 0\n    for i in range(11):\n        check ^= buf[i]                           # 异或校验，覆盖帧头至直径\n    buf[11] = check\n    return buf\n\ndef run():\n    import sensor, time\n    uart = None\n    if SEND_UART:\n        from pyb import UART\n        uart = UART(3, 115200)                    # P4 发给 F103 的 PA10，P5 留空\n        uart.init(115200, 8, None, 1)\n    sensor.reset()\n    sensor.set_pixformat(sensor.GRAYSCALE)        # 单通道灰度图\n    sensor.set_framesize(sensor.QVGA)              # 320 × 240\n    sensor.skip_frames(time=1800)                 # 留出曝光稳定时间\n    sensor.set_auto_gain(False)\n    sensor.set_auto_exposure(False)\n    sensor.skip_frames(time=250)\n    ref = None\n    if EMPTY_REF:\n        ref = sensor.alloc_extra_fb(320, 240, sensor.GRAYSCALE)\n        ref.replace(sensor.snapshot())            # 仅保存一帧空槽到内存\n        print(\"EMPTY REF OK - place ball now\")\n    threshold = [(DIFF_MIN,255)] if EMPTY_REF else [(0,DARK_MAX)]\n    prev, seq = None, 0\n    clock, last = time.clock(), time.ticks_ms()\n    nx, ny = int(round(-DY*HALF_WIDTH/L)), int(round(DX*HALF_WIDTH/L))\n    while True:\n        clock.tick()\n        img = sensor.snapshot()\n        if EMPTY_REF:\n            img.difference(ref)                   # 该模式下预览显示差分图\n        blobs = img.find_blobs(threshold, roi=ROI, x_stride=1, y_stride=1,\n                               pixels_threshold=max(6, MIN_D*MIN_D//5),\n                               area_threshold=MIN_D*MIN_D, merge=False)\n        prev, ball = track(blobs, prev)\n        if uart is not None:\n            uart.write(packet(seq, ball))         # 无球时仍发送无效帧，区别于断线\n        seq = (seq+1) & 255\n        label = \"WAIT\" if prev else \"LOST\"\n        if ball:\n            label = \"X%d Y%d E%d D%d\" % ball\n        if OVERLAY:\n            for sign in (-1, 1):\n                img.draw_line((A[0]+sign*nx,A[1]+sign*ny,B[0]+sign*nx,B[1]+sign*ny), color=130)\n            img.draw_cross(A[0], A[1], color=100, size=4)\n            img.draw_cross(B[0], B[1], color=100, size=4)\n            img.draw_cross(TARGET[0], TARGET[1], color=0 if not EMPTY_REF else 255, size=7)\n            if prev:\n                img.draw_circle(prev[0], prev[1], prev[3]//2+2, color=255 if EMPTY_REF else 0)\n            img.draw_rectangle((0,0,246,14), color=0, fill=True)\n            img.draw_string(2,2,label,color=255)\n        now = time.ticks_ms()\n        if PRINT_MS and time.ticks_diff(now,last) >= PRINT_MS:\n            print(label, \"fps=%.1f\" % clock.fps())\n            last = now\n\nif __name__ == \"__main__\":\n    run()\n";
+const titles=['A · 左端','TARGET · 目标','B · 右端'], ini=[[20,97],[160,125],[300,153]],colors=['#72e6ff','#ffd355','#72e6ff'];
+let pts,done,which,diameters,edge,frame,cropping,corner,activeUrl='',loaded=false,tag='',code='';
+function select(n){which=n;edge=null;draw()}
+function reset(){pts=ini.map(p=>p.slice());done=[false,false,false];which=0;diameters=[];edge=null;corner=null;cropping=false;
+ for(const [key,v] of Object.entries({half:10,dark:105,lo:7,hi:34}))$(key).value=v;
+ if(loaded)autoFrame();else draw()}
+function show(url,label){loaded=false;tag=label;pic.src=url}
+function local(f){if(!f||!f.type.startsWith('image/'))return;if(activeUrl)URL.revokeObjectURL(activeUrl);activeUrl=URL.createObjectURL(f);show(activeUrl,f.name||'粘贴图像')}
+$('file').onchange=e=>{local(e.target.files[0]);e.target.value=''};
+document.onpaste=e=>{let f=e.clipboardData.files[0];if(f)local(f)};
+function setFrame(x,y,w,h,manual=false){
+ frame=[x,y,w,h];cropping=manual;corner=null;edge=null;
+ stage.style.aspectRatio=w+'/'+h;pic.style.width=pic.naturalWidth/w*100+'%';pic.style.height=pic.naturalHeight/h*100+'%';
+ pic.style.left=-x/w*100+'%';pic.style.top=-y/h*100+'%';draw()
+}
+function full(manual){if(loaded)setFrame(0,0,pic.naturalWidth,pic.naturalHeight,manual)}
+function autoFrame(){let w=pic.naturalWidth,h=pic.naturalHeight;
+ if(w===2554&&h===1525)setFrame(1724,164,640,480);else full(Math.abs(w/h-4/3)>.03)}
+pic.onload=()=>{loaded=true;$('source').textContent=tag+' · '+pic.naturalWidth+' × '+pic.naturalHeight;autoFrame()};
+pic.onerror=()=>{loaded=false;draw()};
+$('full').onclick=()=>full(false);$('crop').onclick=()=>full(true);$('reset').onclick=reset;$('diam').onclick=()=>select(3);
+function sizeUpdate(){
+ if(diameters.length){$('lo').value=Math.max(1,Math.floor(Math.min(...diameters)*.7));$('hi').value=Math.ceil(Math.max(...diameters)*1.3)}
+ else{$('lo').value=7;$('hi').value=34}draw()
+}
+$('undo').onclick=()=>{edge=null;diameters.pop();sizeUpdate()};
+function pos(e){let r=stage.getBoundingClientRect();return [Math.max(0,Math.min(.999999,(e.clientX-r.left)/r.width)), Math.max(0,Math.min(.999999,(e.clientY-r.top)/r.height))]}
+function cam(u,v){return [Math.floor(u*320),Math.floor(v*240)]}
+stage.onpointermove=e=>{if(!loaded||cropping)return;let [x,y]=cam(...pos(e)),[a,t,b]=pts,dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);
+ $('cursor').textContent='X '+x+'  Y '+y+'  ·  离轴 '+(Math.abs((x-a[0])*dy-(y-a[1])*dx)/(L||1)).toFixed(1)+' px  ·  E '+Math.round(((x-t[0])*dx+(y-t[1])*dy)*1000/(L*L||1))};
+stage.onpointerdown=e=>{
+ if(!loaded||e.button!==0)return;
+ let [u,v]=pos(e);
+ if(cropping){if(!corner){corner=[u,v];draw();return}
+ let x=corner[0]*pic.naturalWidth,y=corner[1]*pic.naturalHeight,w=u*pic.naturalWidth-x,h=v*pic.naturalHeight-y;
+ if(w<80||h<60||Math.abs(w/h-4/3)>.065){corner=null;draw();$('prompt').textContent='选区比例应接近 4∶3，请重新点左上角和右下角。';return}
+ setFrame(x,y,w,h);return}
+ let p=cam(u,v);
+ if(which===3){if(!edge){edge=p;draw();return}
+ let d=Math.hypot(p[0]-edge[0],p[1]-edge[1]);edge=null;
+ if(d<3||d>100){draw();$('prompt').textContent='直径超出常见范围，请重新量同一颗球的两侧。';return}
+ diameters.push(Math.round(d));sizeUpdate();return}
+ pts[which]=p;done[which]=true;draw()
+}
+function draw(){
+ $('points').innerHTML=titles.map((s,i)=>'<button aria-pressed="'+(which===i)+'" data-id="'+i+'"><b>'+s+'</b><span>'+pts[i].join(', ')+' · '+(done[i]?'已点':'估算')+'</span></button>').join('');
+ for(let b of $('points').children)b.onclick=()=>select(+b.dataset.id);
+ $('diam').setAttribute('aria-pressed',which===3);
+ $('sizes').textContent=diameters.length?'测量值 '+diameters.join('、')+' px。下方范围已按70%～130%估算，可手改。':'未量球径。建议在三处各量一次。';
+ $('prompt').textContent=!loaded?'请选择或粘贴一张截图。':cropping?(corner?'再点相机画面右下角。':'请点相机画面左上角，排除 IDE 边框。'):which===3?(edge?'沿穿过球心的直线，点对面球边。':'点钢球左边缘，再点右边缘，不含投影。'):'当前标记 '+titles[which]+'。只点球心。换图后请先选对应位置。';
+ let [a,t,b]=pts,dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),h=+$('half').value;
+ let u=((t[0]-a[0])*dx+(t[1]-a[1])*dy),v=Math.abs((t[0]-a[0])*dy-(t[1]-a[1])*dx)/(L||1);
+ let err=L<20?'两端太近，请重新标定。':u<0||u>L*L?'目标超出两端之间的范围。':v>h?'目标离轴过远，检查三个点或半宽。':!['half','dark','lo','hi'].every(k=>$(k).value!==''&&$(k).validity.valid)||+$('lo').value>=+$('hi').value?'请检查参数范围和直径上下限。':'';
+ $('msg').textContent=err||(done.every(Boolean)?'三点已点选。需用识别画面复核。':'含估算点，仅供试跑。')+' 目标离轴 '+v.toFixed(1)+' px。';
+ code='A = ('+a.join(', ')+')\nB = ('+b.join(', ')+')\nTARGET = ('+t.join(', ')+')\nHALF_WIDTH = '+h+'\nMIN_D, MAX_D = '+$('lo').value+', '+$('hi').value+'\nDARK_MAX = '+$('dark').value;
+ $('code').textContent=code;$('save').disabled=!!err||cropping||!loaded;
+ let svg='';
+ if(cropping&&corner)svg='<circle cx="'+corner[0]*320+'" cy="'+corner[1]*240+'" r="2" fill="orange"/>';
+ if(loaded&&!cropping&&!$('hide').checked){
+ for(let k of [-1,0,1]){let x=-dy*h*k/(L||1),y=dx*h*k/(L||1);svg+='<line x1="'+(a[0]+x)+'" y1="'+(a[1]+y)+'" x2="'+(b[0]+x)+'" y2="'+(b[1]+y)+'" stroke="'+(k?'#00726a':'#374759')+'" stroke-width=".8" stroke-dasharray="'+(k?'none':'3 3')+'"/>'}
+ pts.forEach(([x,y],i)=>{svg+='<g transform="translate('+x+' '+y+')"><circle r="3" stroke="#152937" stroke-width=".9" fill="'+colors[i]+'" fill-opacity=".55"/><path d="M-5 0H5 M0 -5V5" stroke="#162a40" stroke-width=".6"/><text y="'+(y<23?22:-15)+'" text-anchor="middle" font-size="8" stroke="#193549" stroke-width="2" paint-order="stroke" fill="white">'+['A','T','B'][i]+'</text></g>'});
+ if(edge)svg+='<circle cx="'+edge[0]+'" cy="'+edge[1]+'" r="2" fill="orange"/>';
+ }
+ layer.innerHTML=svg
+}
+$('hide').onchange=draw;for(let el of document.querySelectorAll('input[type=number]'))el.oninput=draw;
+$('save').onclick=()=>{
+ let src=original.replace(/^A = [\s\S]*?(?=^EMPTY_REF = )/m,code+'\n').replace(/^SEND_UART = .*$/m,'SEND_UART = False             # 标定试跑，只看图，不发送给主控');
+ let url=URL.createObjectURL(new Blob([src],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='vision_check.py';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)
+};
+reset();show('../../../../Pictures/Screenshots/屏幕截图 2026-12-29 204149.png','20:41:49 原始预览 · 位置为白槽估算');
+</script></html>
